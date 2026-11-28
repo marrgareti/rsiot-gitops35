@@ -116,7 +116,7 @@ app = FastAPI(
 
 @app.get("/")
 async def version():
-    return {"service": "rules", "release": "v1", "version": os.getenv("APP_VERSION", "dev")}
+    return {"service": "rules", "release": "v2", "version": os.getenv("APP_VERSION", "dev")}
 
 
 @app.get("/health/live")
