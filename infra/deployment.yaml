@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/marrgareti/rules:bootstrap
+          image: ghcr.io/marrgareti/rules:bb29dae28d3ac8be2d31c9a4c2120efb756561e9
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8115
