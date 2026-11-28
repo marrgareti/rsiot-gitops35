@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE: ghcr.io/marrgareti/rules
+      IMAGE_TAG: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,22 +35,22 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish
         run: |
-          docker build --build-arg APP_VERSION="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" app
-          docker push "$IMAGE:$GITHUB_SHA"
+          docker build --build-arg APP_VERSION="$IMAGE_TAG" -t "$IMAGE:$IMAGE_TAG" app
+          docker push "$IMAGE:$IMAGE_TAG"
       - name: Update desired image
         run: |
           git fetch origin main
           git switch -C main origin/main
-          if ! git diff --quiet "$GITHUB_SHA" HEAD -- app; then
+          if ! git diff --quiet "$IMAGE_TAG" HEAD -- app; then
             echo "A newer application revision is already on main."
             exit 0
           fi
-          sed -i -E "s|^( *image: )ghcr.io/marrgareti/rules:[^ ]+$|\1$IMAGE:$GITHUB_SHA|" infra/deployment.yaml
-          grep -Fq "image: $IMAGE:$GITHUB_SHA" infra/deployment.yaml
+          sed -i -E "s|^( *image: )ghcr.io/marrgareti/rules:[^ ]+$|\1$IMAGE:$IMAGE_TAG|" infra/deployment.yaml
+          grep -Fq "image: $IMAGE:$IMAGE_TAG" infra/deployment.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add infra/deployment.yaml
           if ! git diff --cached --quiet; then
-            git commit -m "Deploy rules $GITHUB_SHA"
+            git commit -m "Deploy rules $IMAGE_TAG"
             git push origin HEAD:main
           fi
