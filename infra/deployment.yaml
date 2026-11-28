@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rules
+  labels:
+    org.bstu.student.id: "230231"
+    org.bstu.variant: "35"
+    org.bstu.course: RSIOT
+    org.bstu.slug: 230231-v35
+  annotations:
+    org.bstu.github: marrgareti
+  namespace: gitops35
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: rules
+  template:
+    metadata:
+      labels:
+        app: rules
+        org.bstu.student.id: "230231"
+        org.bstu.variant: "35"
+        org.bstu.course: RSIOT
+        org.bstu.slug: 230231-v35
+      annotations:
+        org.bstu.github: marrgareti
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/marrgareti/rules:bootstrap
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8115
+          env:
+            - name: STU_ID
+              value: "230231"
+            - name: STU_VARIANT
+              value: "35"
+            - name: PORT
+              value: "8115"
+            - name: ALERT_THRESHOLD_C
+              valueFrom:
+                configMapKeyRef:
+                  name: rules-config
+                  key: ALERT_THRESHOLD_C
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rules-secret
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: 150m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8115
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8115
+            periodSeconds: 5
+            timeoutSeconds: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1

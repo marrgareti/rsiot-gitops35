@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cache
+  labels:
+    org.bstu.student.id: '230231'
+    org.bstu.variant: '35'
+    org.bstu.course: RSIOT
+    org.bstu.slug: 230231-v35
+  annotations:
+    org.bstu.github: marrgareti
+  namespace: gitops35
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cache
+  template:
+    metadata:
+      labels:
+        app: cache
+        org.bstu.student.id: '230231'
+        org.bstu.variant: '35'
+        org.bstu.course: RSIOT
+        org.bstu.slug: 230231-v35
+      annotations:
+        org.bstu.github: marrgareti
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        args:
+        - redis-server
+        - --requirepass
+        - $(DB_PASSWORD)
+        env:
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: rules-secret
+              key: DB_PASSWORD
+  strategy:
+    type: Recreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache
+  labels:
+    org.bstu.student.id: '230231'
+    org.bstu.variant: '35'
+    org.bstu.course: RSIOT
+    org.bstu.slug: 230231-v35
+  annotations:
+    org.bstu.github: marrgareti
+  namespace: gitops35
+spec:
+  type: ClusterIP
+  selector:
+    app: cache
+  ports:
+  - port: 6379
+    targetPort: 6379

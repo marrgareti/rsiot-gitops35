@@ -1,0 +1,55 @@
+name: gitops-ci
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: rules-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/marrgareti/rules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test telemetry rules
+        working-directory: app
+        run: |
+          pip install -r requirements.txt
+          python -m unittest -v
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish
+        run: |
+          docker build --build-arg APP_VERSION="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" app
+          docker push "$IMAGE:$GITHUB_SHA"
+      - name: Update desired image
+        run: |
+          git fetch origin main
+          git switch -C main origin/main
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- app; then
+            echo "A newer application revision is already on main."
+            exit 0
+          fi
+          sed -i -E "s|^( *image: )ghcr.io/marrgareti/rules:[^ ]+$|\1$IMAGE:$GITHUB_SHA|" infra/deployment.yaml
+          grep -Fq "image: $IMAGE:$GITHUB_SHA" infra/deployment.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infra/deployment.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "Deploy rules $GITHUB_SHA"
+            git push origin HEAD:main
+          fi
